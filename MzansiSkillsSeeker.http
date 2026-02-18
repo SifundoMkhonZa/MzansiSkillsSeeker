@@ -1,0 +1,6 @@
+@MzansiSkillsSeeker_HostAddress = http://localhost:5021
+
+GET {{MzansiSkillsSeeker_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
