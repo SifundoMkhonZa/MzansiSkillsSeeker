@@ -247,6 +247,13 @@ namespace MzansiSkillsSeeker.Migrations
                     b.ToTable("UserSkills");
                 });
 
+            modelBuilder.Entity("MzansiSkillsSeeker.Models.Admin", b =>
+                {
+                    b.HasBaseType("MzansiSkillsSeeker.Models.User");
+
+                    b.HasDiscriminator().HasValue("admin");
+                });
+
             modelBuilder.Entity("MzansiSkillsSeeker.Models.Hire", b =>
                 {
                     b.HasBaseType("MzansiSkillsSeeker.Models.User");
@@ -263,7 +270,7 @@ namespace MzansiSkillsSeeker.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasDiscriminator().HasValue("Hire");
+                    b.HasDiscriminator().HasValue("hire");
                 });
 
             modelBuilder.Entity("MzansiSkillsSeeker.Models.JobSeeker", b =>
@@ -282,7 +289,7 @@ namespace MzansiSkillsSeeker.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasDiscriminator().HasValue("JobSeeker");
+                    b.HasDiscriminator().HasValue("jobseeker");
                 });
 
             modelBuilder.Entity("MzansiSkillsSeeker.Models.Rating", b =>
@@ -366,13 +373,13 @@ namespace MzansiSkillsSeeker.Migrations
                     b.HasOne("MzansiSkillsSeeker.Models.Skill", "Skill")
                         .WithMany("UserSkills")
                         .HasForeignKey("SkillId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MzansiSkillsSeeker.Models.JobSeeker", "User")
                         .WithMany("Skills")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Skill");

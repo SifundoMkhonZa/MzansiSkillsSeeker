@@ -24,32 +24,46 @@ namespace MzansiSkillsSeeker.Controllers
             _config = config;
         }
 
+        private static string GetRoleFromType(User user) =>
+            user switch
+            {
+                Admin => "admin",
+                Hire => "hire",
+                JobSeeker => "jobseeker",
+                _ => "jobseeker"
+            };
+
         // -------------------- Register --------------------
         [HttpPost("register")]
         public async Task<ActionResult<AuthResponseDto>> Register([FromBody] RegisterDto dto)
         {
-            // Basic input cleanup
-            var email = dto.Email?.Trim().ToLower();
-            var role = dto.Role?.Trim().ToLower();
+            var email = dto.Email?.Trim().ToLowerInvariant();
+            var role = dto.Role?.Trim().ToLowerInvariant();
+
+            if (string.IsNullOrWhiteSpace(dto.FirstName) || string.IsNullOrWhiteSpace(dto.LastName))
+                return BadRequest("First name and last name are required.");
 
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(dto.Password))
                 return BadRequest("Email and password are required.");
 
-            // Role validation (prevent someone sending "admin")
+            // Prevent registering as admin
             if (role != "hire" && role != "jobseeker")
                 return BadRequest("Role must be 'hire' or 'jobseeker'.");
 
-            // Email uniqueness check
-            if (await _context.Users.AnyAsync(u => u.Email.ToLower() == email))
+            var deptExists = await _context.Departments.AnyAsync(d => d.Id == dto.DepartmentId);
+            if (!deptExists)
+                return BadRequest("Invalid DepartmentId.");
+
+            var emailExists = await _context.Users.AnyAsync(u => u.Email.ToLower() == email);
+            if (emailExists)
                 return BadRequest("Email already exists.");
 
-            // Create correct user type (polymorphism)
+            // Create subtype (TPH discriminator set automatically)
             User user = role == "hire" ? new Hire() : new JobSeeker();
 
-            user.FirstName = dto.FirstName?.Trim() ?? "";
-            user.LastName = dto.LastName?.Trim() ?? "";
-            user.Email = email!;
-            user.Role = role!;
+            user.FirstName = dto.FirstName.Trim();
+            user.LastName = dto.LastName.Trim();
+            user.Email = email;
             user.DepartmentId = dto.DepartmentId;
 
             user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
@@ -57,7 +71,6 @@ namespace MzansiSkillsSeeker.Controllers
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
 
-            // Create token
             var token = JwtHelper.GenerateToken(user, _config);
 
             var userDto = new UserReadDto
@@ -66,7 +79,7 @@ namespace MzansiSkillsSeeker.Controllers
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Email = user.Email,
-                Role = user.Role,
+                Role = role!, // safe: role validated above
                 DepartmentId = user.DepartmentId
             };
 
@@ -77,7 +90,7 @@ namespace MzansiSkillsSeeker.Controllers
         [HttpPost("login")]
         public async Task<ActionResult<AuthResponseDto>> Login([FromBody] LoginDto dto)
         {
-            var email = dto.Email?.Trim().ToLower();
+            var email = dto.Email?.Trim().ToLowerInvariant();
 
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(dto.Password))
                 return BadRequest("Email and password are required.");
@@ -98,7 +111,7 @@ namespace MzansiSkillsSeeker.Controllers
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Email = user.Email,
-                Role = user.Role,
+                Role = GetRoleFromType(user), // ✅ no user.Role
                 DepartmentId = user.DepartmentId
             };
 
@@ -106,7 +119,6 @@ namespace MzansiSkillsSeeker.Controllers
         }
 
         // -------------------- Get Current User (from token) --------------------
-        // This is more useful than GetUser(id) because React can call it after login.
         [Authorize]
         [HttpGet("me")]
         public async Task<ActionResult<UserReadDto>> Me()
@@ -123,7 +135,7 @@ namespace MzansiSkillsSeeker.Controllers
                     FirstName = u.FirstName,
                     LastName = u.LastName,
                     Email = u.Email,
-                    Role = u.Role,
+                    Role = EF.Property<string>(u, "Role"), // ✅ discriminator
                     DepartmentId = u.DepartmentId
                 })
                 .FirstOrDefaultAsync();
@@ -132,8 +144,7 @@ namespace MzansiSkillsSeeker.Controllers
             return Ok(user);
         }
 
-        // -------------------- Get User by Id (Admin-only ideally) --------------------
-        // Keep it, but protect it later when you have Admin role accounts.
+        // -------------------- Get User by Id --------------------
         [HttpGet("{id}")]
         public async Task<ActionResult<UserReadDto>> GetUser(string id)
         {
@@ -148,7 +159,7 @@ namespace MzansiSkillsSeeker.Controllers
                     FirstName = u.FirstName,
                     LastName = u.LastName,
                     Email = u.Email,
-                    Role = u.Role,
+                    Role = EF.Property<string>(u, "Role"), // ✅ discriminator
                     DepartmentId = u.DepartmentId
                 })
                 .FirstOrDefaultAsync();
@@ -157,8 +168,7 @@ namespace MzansiSkillsSeeker.Controllers
             return Ok(user);
         }
 
-        // -------------------- Get All Users (Admin-only) --------------------
-        // Uncomment [Authorize(Roles="admin")] once you create admin accounts.
+        // -------------------- Get All Users --------------------
         //[Authorize(Roles = "admin")]
         [HttpGet]
         public async Task<ActionResult<List<UserReadDto>>> GetUsers()
@@ -170,7 +180,7 @@ namespace MzansiSkillsSeeker.Controllers
                     FirstName = u.FirstName,
                     LastName = u.LastName,
                     Email = u.Email,
-                    Role = u.Role,
+                    Role = EF.Property<string>(u, "Role"), // ✅ discriminator
                     DepartmentId = u.DepartmentId
                 })
                 .ToListAsync();
@@ -179,3 +189,4 @@ namespace MzansiSkillsSeeker.Controllers
         }
     }
 }
+

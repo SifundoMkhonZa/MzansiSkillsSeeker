@@ -46,13 +46,13 @@ namespace MzansiSkillsSeeker.Migrations
                     LastName = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Email = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     PasswordHash = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Role = table.Column<string>(type: "nvarchar(13)", maxLength: 13, nullable: false),
                     DepartmentId = table.Column<int>(type: "int", nullable: false),
                     PhoneNumber = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Location = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     ProfileImageUrl = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     IsActive = table.Column<bool>(type: "bit", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Role = table.Column<string>(type: "nvarchar(13)", maxLength: 13, nullable: false),
                     CompanyName = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     IsVerified = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
@@ -72,7 +72,7 @@ namespace MzansiSkillsSeeker.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "TaskPosted",
+                name: "Tasks",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
@@ -82,20 +82,20 @@ namespace MzansiSkillsSeeker.Migrations
                     DepartmentId = table.Column<int>(type: "int", nullable: false),
                     HireId = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     Deadline = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Status = table.Column<int>(type: "int", nullable: false),
                     AttachmentUrl = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_TaskPosted", x => x.Id);
+                    table.PrimaryKey("PK_Tasks", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_TaskPosted_Departments_DepartmentId",
+                        name: "FK_Tasks_Departments_DepartmentId",
                         column: x => x.DepartmentId,
                         principalTable: "Departments",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_TaskPosted_Users_HireId",
+                        name: "FK_Tasks_Users_HireId",
                         column: x => x.HireId,
                         principalTable: "Users",
                         principalColumn: "UserId",
@@ -118,13 +118,13 @@ namespace MzansiSkillsSeeker.Migrations
                         column: x => x.SkillId,
                         principalTable: "Skills",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_UserSkills_Users_UserId",
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "UserId",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -144,9 +144,9 @@ namespace MzansiSkillsSeeker.Migrations
                 {
                     table.PrimaryKey("PK_Ratings", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Ratings_TaskPosted_TaskId",
+                        name: "FK_Ratings_Tasks_TaskId",
                         column: x => x.TaskId,
-                        principalTable: "TaskPosted",
+                        principalTable: "Tasks",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
@@ -179,9 +179,9 @@ namespace MzansiSkillsSeeker.Migrations
                 {
                     table.PrimaryKey("PK_TaskApplications", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_TaskApplications_TaskPosted_TaskId",
+                        name: "FK_TaskApplications_Tasks_TaskId",
                         column: x => x.TaskId,
-                        principalTable: "TaskPosted",
+                        principalTable: "Tasks",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
@@ -218,13 +218,13 @@ namespace MzansiSkillsSeeker.Migrations
                 column: "TaskId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_TaskPosted_DepartmentId",
-                table: "TaskPosted",
+                name: "IX_Tasks_DepartmentId",
+                table: "Tasks",
                 column: "DepartmentId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_TaskPosted_HireId",
-                table: "TaskPosted",
+                name: "IX_Tasks_HireId",
+                table: "Tasks",
                 column: "HireId");
 
             migrationBuilder.CreateIndex(
@@ -251,7 +251,7 @@ namespace MzansiSkillsSeeker.Migrations
                 name: "UserSkills");
 
             migrationBuilder.DropTable(
-                name: "TaskPosted");
+                name: "Tasks");
 
             migrationBuilder.DropTable(
                 name: "Skills");
